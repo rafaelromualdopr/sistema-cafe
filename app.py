@@ -1,4 +1,8 @@
-"""Ponto de entrada. Monta a navegacao conforme a area do usuario."""
+"""Ponto de entrada. Monta a navegacao conforme a area do usuario.
+
+O Cardapio e publico: o participante nao faz login. Administracao e Producao
+ficam atras de autenticacao.
+"""
 from __future__ import annotations
 
 import streamlit as st
@@ -11,13 +15,26 @@ from app.services.auth_service import AuthService
 PAGES_DIR = "app/pages"
 
 
-def _staff_pages() -> dict[str, list[st.Page]]:
-    # Area do Cliente entra aqui como paginas publicas na proxima etapa (Pedidos).
-    return {
-        "Administracao": [
-            st.Page(f"{PAGES_DIR}/admin_products.py", title="Produtos", icon=":material/coffee:")
-        ]
-    }
+def _client_pages() -> list[st.Page]:
+    return [
+        st.Page(
+            f"{PAGES_DIR}/client_menu.py",
+            title="Cardapio",
+            icon=":material/local_cafe:",
+            default=True,
+        )
+    ]
+
+
+def _admin_pages() -> list[st.Page]:
+    return [
+        st.Page(f"{PAGES_DIR}/admin_events.py", title="Evento", icon=":material/event:"),
+        st.Page(f"{PAGES_DIR}/admin_products.py", title="Produtos", icon=":material/coffee:"),
+    ]
+
+
+def _login_page() -> st.Page:
+    return st.Page(f"{PAGES_DIR}/login.py", title="Entrar", icon=":material/login:")
 
 
 def _render_sidebar() -> None:
@@ -35,14 +52,13 @@ def _render_sidebar() -> None:
 def main() -> None:
     setup_page()
 
-    if not is_authenticated():
-        st.navigation(
-            [st.Page(f"{PAGES_DIR}/login.py", title="Entrar", icon=":material/login:")]
-        ).run()
-        return
+    if is_authenticated():
+        _render_sidebar()
+        paginas = {"Cliente": _client_pages(), "Administracao": _admin_pages()}
+    else:
+        paginas = {"Cliente": _client_pages(), "Equipe": [_login_page()]}
 
-    _render_sidebar()
-    st.navigation(_staff_pages()).run()
+    st.navigation(paginas).run()
 
 
 try:

@@ -22,5 +22,7 @@ product_name e unit_price sao copias do momento do pedido.
 ## RLS
 anon: le cardapio ativo e evento aberto.
 authenticated: acesso completo.
-Criacao de pedido pelo cliente sera feita pela funcao create_order (security definer),
-para gravar pedido e itens na mesma transacao sem expor pedidos de terceiros.
+Criacao de pedido pelo cliente: funcao create_order(customer_name, team, room, items, notes),
+security definer, com execute liberado para anon. Grava pedido e itens na mesma
+transacao, valida evento aberto e produto ativo, congela nome e preco do item e
+devolve apenas o resumo do proprio pedido.

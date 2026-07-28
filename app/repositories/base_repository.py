@@ -4,8 +4,12 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Any, Callable, Generic, TypeVar
 
-from app.core.exceptions import AppError, RepositoryError
+from app.core.exceptions import AppError, RepositoryError, ValidationError
 from app.core.supabase import get_client
+
+# Codigo que o Postgres devolve para "raise exception" dentro de uma funcao.
+# Sao as mensagens escritas por nos no schema.sql, entao podem ser exibidas ao usuario.
+_POSTGRES_RAISE_EXCEPTION = "P0001"
 
 T = TypeVar("T")
 
@@ -28,6 +32,9 @@ class BaseRepository(ABC, Generic[T]):
         except AppError:
             raise
         except Exception as exc:  # noqa: BLE001 - a lib expoe varios tipos de erro
+            regra_violada = getattr(exc, "code", None) == _POSTGRES_RAISE_EXCEPTION
+            if regra_violada and getattr(exc, "message", None):
+                raise ValidationError(str(exc.message)) from exc
             raise RepositoryError(mensagem_erro) from exc
 
         data = getattr(response, "data", None) or []

@@ -183,3 +183,89 @@ create policy orders_staff_all on orders for all to authenticated using (true) w
 
 drop policy if exists order_items_staff_all on order_items;
 create policy order_items_staff_all on order_items for all to authenticated using (true) with check (true);
+
+-- ----------------------------------------------------------------------------
+-- create_order: unico caminho pelo qual o cliente cria um pedido.
+-- Grava pedido e itens na mesma transacao, valida o evento e os produtos, e
+-- devolve somente o resumo do proprio pedido. security definer permite que o
+-- cliente anonimo execute sem receber permissao de escrita nas tabelas.
+--
+-- p_items: [{"product_id": "uuid", "quantity": 2}, ...]
+-- ----------------------------------------------------------------------------
+create or replace function create_order(
+  p_customer_name text,
+  p_team          text,
+  p_room          text,
+  p_items         jsonb,
+  p_notes         text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_event_id     uuid;
+  v_order        orders%rowtype;
+  v_total        numeric(10, 2);
+  v_itens_gravados integer;
+begin
+  if p_items is null or jsonb_array_length(p_items) = 0 then
+    raise exception 'Selecione ao menos um item.';
+  end if;
+
+  select id into v_event_id from events where is_open limit 1;
+  if v_event_id is null then
+    raise exception 'Nenhum evento aberto no momento.';
+  end if;
+
+  insert into orders (event_id, customer_name, team, room, notes)
+  values (
+    v_event_id,
+    trim(p_customer_name),
+    trim(p_team),
+    trim(p_room),
+    nullif(trim(coalesce(p_notes, '')), '')
+  )
+  returning * into v_order;
+
+  -- O preco e o nome sao lidos do catalogo agora e congelados no item.
+  insert into order_items (order_id, product_id, product_name, unit_price, quantity)
+  select v_order.id, p.id, p.name, p.price, (item ->> 'quantity')::integer
+    from jsonb_array_elements(p_items) as item
+    join products p on p.id = (item ->> 'product_id')::uuid
+   where p.is_active;
+
+  get diagnostics v_itens_gravados = row_count;
+  if v_itens_gravados <> jsonb_array_length(p_items) then
+    raise exception 'Algum produto selecionado nao esta mais disponivel.';
+  end if;
+
+  select coalesce(sum(subtotal), 0) into v_total
+    from order_items where order_id = v_order.id;
+
+  update orders set total = v_total where id = v_order.id;
+
+  return jsonb_build_object(
+    'id',            v_order.id,
+    'order_number',  v_order.order_number,
+    'customer_name', v_order.customer_name,
+    'team',          v_order.team,
+    'room',          v_order.room,
+    'total',         v_total,
+    'items', (
+      select jsonb_agg(
+               jsonb_build_object(
+                 'product_name', product_name,
+                 'quantity',     quantity,
+                 'unit_price',   unit_price,
+                 'subtotal',     subtotal
+               ) order by product_name
+             )
+        from order_items where order_id = v_order.id
+    )
+  );
+end;
+$$;
+
+revoke all on function create_order(text, text, text, jsonb, text) from public;
+grant execute on function create_order(text, text, text, jsonb, text) to anon, authenticated;
