@@ -1,4 +1,10 @@
-"""Autenticacao de Equipe e Administracao via Supabase Auth."""
+"""Autenticacao de Equipe e Administracao via Supabase Auth.
+
+Unico service que fala com o core/supabase diretamente. A regra "acesso ao banco
+so em Repositories" existe para as tabelas; login nao passa pelo Postgres, e sim
+pelo servico de Auth. Criar um repository so para envolver duas chamadas seria
+cerimonia sem ganho. Se um dia houver mais logica de identidade, vale rever.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass

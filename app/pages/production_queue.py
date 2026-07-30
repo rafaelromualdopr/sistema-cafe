@@ -1,4 +1,9 @@
-"""Producao > Fila: o que a cozinha usa durante o evento."""
+"""Producao > Fila: o que a cozinha usa durante o evento.
+
+A fila fica dentro de um fragmento que se atualiza sozinho: pedidos chegam de
+celulares diferentes e ninguem vai lembrar de apertar "atualizar" com a fila
+andando. Recarregar so este trecho evita piscar a tela inteira.
+"""
 from __future__ import annotations
 
 import streamlit as st
@@ -11,6 +16,8 @@ from app.models.enums import OrderStatus
 from app.models.order import Order
 from app.services.event_service import EventService
 from app.services.order_service import OrderService
+
+REFRESH_SECONDS = 10
 
 service = OrderService()
 
@@ -27,11 +34,10 @@ if evento is None:
     st.info("Nenhum evento aberto. Abra um evento em Administracao > Evento.")
     st.stop()
 
-try:
-    pedidos = service.list_queue(evento.id)
-except AppError as exc:
-    show_error(exc)
-    st.stop()
+# Desligavel porque a atualizacao fecha caixas de confirmacao abertas.
+atualizar_sozinho = st.toggle(
+    f"Atualizar a cada {REFRESH_SECONDS} segundos", value=True, key="fila_auto"
+)
 
 
 def aplicar_acao(order: Order, action: OrderAction) -> None:
@@ -46,33 +52,46 @@ def aplicar_acao(order: Order, action: OrderAction) -> None:
         show_error(exc)
     else:
         set_flash(f"Pedido {atualizado.order_number}: {atualizado.order_status.label.lower()}.")
-        st.rerun()
+        # A pagina inteira, e nao so o fragmento, para o aviso aparecer no topo.
+        st.rerun(scope="app")
 
 
-if not pedidos:
-    st.success("Nenhum pedido na fila.", icon=":material/check_circle:")
-    st.stop()
-
-visiveis = render_order_filters(pedidos, key_prefix="fila")
-
-em_espera = [order for order in visiveis if order.order_status is OrderStatus.EM_ESPERA]
-em_producao = [order for order in visiveis if order.order_status is OrderStatus.EM_PRODUCAO]
-
-coluna_espera, coluna_producao = st.columns(2)
-
-with coluna_espera:
-    st.subheader(f"Em espera ({len(em_espera)})")
-    for pedido in em_espera:
+def render_coluna(titulo: str, pedidos: list[Order]) -> None:
+    st.subheader(f"{titulo} ({len(pedidos)})")
+    for pedido in pedidos:
         acao = render_order_card(pedido)
         if acao:
             aplicar_acao(pedido, acao)
 
-with coluna_producao:
-    st.subheader(f"Em producao ({len(em_producao)})")
-    for pedido in em_producao:
-        acao = render_order_card(pedido)
-        if acao:
-            aplicar_acao(pedido, acao)
 
-if not visiveis:
-    st.info("Nenhum pedido corresponde ao filtro.")
+@st.fragment(run_every=REFRESH_SECONDS if atualizar_sozinho else None)
+def render_fila() -> None:
+    try:
+        pedidos = service.list_queue(evento.id)
+    except AppError as exc:
+        show_error(exc)
+        return
+
+    if not pedidos:
+        st.success("Nenhum pedido na fila.", icon=":material/check_circle:")
+        return
+
+    visiveis = render_order_filters(pedidos, key_prefix="fila")
+    if not visiveis:
+        st.info("Nenhum pedido corresponde ao filtro.")
+        return
+
+    coluna_espera, coluna_producao = st.columns(2)
+    with coluna_espera:
+        render_coluna(
+            "Em espera",
+            [o for o in visiveis if o.order_status is OrderStatus.EM_ESPERA],
+        )
+    with coluna_producao:
+        render_coluna(
+            "Em producao",
+            [o for o in visiveis if o.order_status is OrderStatus.EM_PRODUCAO],
+        )
+
+
+render_fila()

@@ -65,8 +65,20 @@ Todo `git push` na branch `main` republica o app automaticamente.
 - 1 app privado. Apps adicionais precisam de repositorio publico.
 
 ## Antes de liberar para os participantes
-- [ ] `database/schema.sql` executado no Supabase
+- [ ] `database/schema.sql` executado no Supabase (a versao atual, com create_order)
 - [ ] Cadastro publico desativado (Authentication > Sign In / Providers > Email)
 - [ ] Usuarios da Equipe criados com "Auto Confirm User"
 - [ ] Produtos cadastrados em Administracao > Produtos
-- [ ] Evento aberto (a partir da proxima etapa do desenvolvimento)
+- [ ] Evento aberto em Administracao > Evento
+- [ ] Link aberto uns 5 minutos antes, para tirar o app da hibernacao
+- [ ] QR Code do link impresso e nas mesas
+
+## Durante o evento
+- A Producao trabalha em **Producao > Fila de pedidos**, que se atualiza sozinha.
+- A cobranca fica em **Producao > Pagamentos**.
+- Pedido pago nao pode ser cancelado: estorne primeiro.
+
+## Depois do evento
+1. Feche o evento em **Administracao > Evento**. Isso interrompe novos pedidos.
+2. Termine a cobranca em **Producao > Pagamentos**, escolhendo o evento na lista.
+   O fechamento continua acessivel com o evento ja encerrado.

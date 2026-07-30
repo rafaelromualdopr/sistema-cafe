@@ -48,3 +48,29 @@ database/               scripts SQL
 
 Regra basica: pagina chama service, service chama repository, repository fala com o
 Supabase. Nenhuma pagina acessa o banco diretamente.
+
+## Areas
+
+| Area | Acesso | Telas |
+| --- | --- | --- |
+| Cliente | publico, sem login | Cardapio |
+| Producao | login | Fila de pedidos, Pagamentos |
+| Administracao | login | Evento, Produtos |
+
+## Testes
+
+```powershell
+venv\Scripts\python.exe -m pytest tests -q
+```
+
+Os testes usam repositorios falsos e nao tocam no banco.
+
+## Documentacao
+
+| Arquivo | Conteudo |
+| --- | --- |
+| `docs/SETUP.md` | configurar o Supabase e rodar na sua maquina |
+| `docs/DEPLOY.md` | publicar e operar durante o evento |
+| `docs/BUSINESS_RULES.md` | regras de negocio |
+| `docs/DATABASE.md` | tabelas, RLS e a funcao create_order |
+| `docs/ROADMAP.md` | o que vem depois da V1 |
