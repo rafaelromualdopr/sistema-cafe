@@ -4,13 +4,17 @@ from __future__ import annotations
 from typing import Final
 
 TEAMS: Final[tuple[str, ...]] = (
-    "Louvor",
-    "Midia",
-    "Recepcao",
-    "Infantil",
-    "Intercessao",
-    "Diaconia",
-    "Visitante",
+    "Apoio",
+    "Cafezinho",
+    "CG",
+    "Cozinha",
+    "Lit. Externa",
+    "Lit. Interna",
+    "Ordem",
+    "RP",
+    "Sala",
+    "Secretaria",
+    "TIOS Externa",
 )
 
 DEFAULT_CATEGORY: Final[str] = "Geral"

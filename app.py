@@ -15,14 +15,31 @@ from app.services.auth_service import AuthService
 PAGES_DIR = "app/pages"
 
 
-def _client_pages() -> list[st.Page]:
+def _client_pages(is_default: bool) -> list[st.Page]:
     return [
         st.Page(
             f"{PAGES_DIR}/client_menu.py",
             title="Cardapio",
             icon=":material/local_cafe:",
-            default=True,
+            default=is_default,
         )
+    ]
+
+
+def _production_pages() -> list[st.Page]:
+    """A fila e a primeira tela de quem esta logado: e onde a Equipe passa o evento."""
+    return [
+        st.Page(
+            f"{PAGES_DIR}/production_queue.py",
+            title="Fila de pedidos",
+            icon=":material/receipt_long:",
+            default=True,
+        ),
+        st.Page(
+            f"{PAGES_DIR}/production_payments.py",
+            title="Pagamentos",
+            icon=":material/paid:",
+        ),
     ]
 
 
@@ -54,9 +71,13 @@ def main() -> None:
 
     if is_authenticated():
         _render_sidebar()
-        paginas = {"Cliente": _client_pages(), "Administracao": _admin_pages()}
+        paginas = {
+            "Producao": _production_pages(),
+            "Cliente": _client_pages(is_default=False),
+            "Administracao": _admin_pages(),
+        }
     else:
-        paginas = {"Cliente": _client_pages(), "Equipe": [_login_page()]}
+        paginas = {"Cliente": _client_pages(is_default=True), "Equipe": [_login_page()]}
 
     st.navigation(paginas).run()
 

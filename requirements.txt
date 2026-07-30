@@ -1,3 +1,4 @@
 streamlit>=1.40
 supabase>=2.9
 python-dotenv>=1.0
+tzdata>=2024.1        # fuso horario no Windows

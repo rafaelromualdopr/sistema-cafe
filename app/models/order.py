@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
 from app.core.exceptions import ValidationError
-from app.utils.formatters import to_decimal
+from app.models.enums import OrderStatus, PaymentStatus
+from app.utils.formatters import parse_timestamp, to_decimal
 
 CUSTOMER_NAME_MIN_LENGTH = 2
 CUSTOMER_NAME_MAX_LENGTH = 60
@@ -86,3 +88,49 @@ class OrderRequest:
             ],
             "p_notes": (self.notes or "").strip() or None,
         }
+
+
+@dataclass(frozen=True)
+class Order:
+    """Pedido como a Equipe enxerga: dados do participante, itens e situacao."""
+
+    id: str
+    event_id: str
+    order_number: int
+    customer_name: str
+    team: str
+    room: str
+    order_status: OrderStatus
+    payment_status: PaymentStatus
+    total: Decimal
+    items: tuple[OrderItemSummary, ...]
+    notes: str | None = None
+    created_at: datetime | None = None
+
+    @property
+    def is_active(self) -> bool:
+        """Ainda ocupa a fila da cozinha."""
+        return not self.order_status.is_final
+
+    @classmethod
+    def from_dict(cls, row: dict[str, Any]) -> "Order":
+        itens = row.get("order_items") or row.get("items") or []
+        return cls(
+            id=str(row.get("id")),
+            event_id=str(row.get("event_id")),
+            order_number=int(row.get("order_number") or 0),
+            customer_name=row.get("customer_name", ""),
+            team=row.get("team", ""),
+            room=row.get("room", ""),
+            order_status=OrderStatus(row.get("order_status", OrderStatus.EM_ESPERA.value)),
+            payment_status=PaymentStatus(row.get("payment_status", PaymentStatus.PENDENTE.value)),
+            total=to_decimal(row.get("total")),
+            items=tuple(
+                sorted(
+                    (OrderItemSummary.from_dict(item) for item in itens),
+                    key=lambda item: item.product_name,
+                )
+            ),
+            notes=row.get("notes"),
+            created_at=parse_timestamp(row.get("created_at")),
+        )

@@ -1,7 +1,11 @@
 """Formatacao para exibicao. Nenhuma regra de negocio aqui."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+LOCAL_TIMEZONE = ZoneInfo("America/Sao_Paulo")
 
 
 def format_brl(value: Decimal | float | int | None) -> str:
@@ -16,3 +20,36 @@ def to_decimal(value: Decimal | float | int | str | None) -> Decimal:
     if value is None or value == "":
         return Decimal("0.00")
     return Decimal(str(value)).quantize(Decimal("0.01"))
+
+
+def parse_timestamp(value: datetime | str | None) -> datetime | None:
+    """Converte o timestamp devolvido pelo Supabase em datetime com fuso."""
+    if value is None or isinstance(value, datetime):
+        return value
+    texto = value.replace("Z", "+00:00")
+    try:
+        convertido = datetime.fromisoformat(texto)
+    except ValueError:
+        return None
+    return convertido if convertido.tzinfo else convertido.replace(tzinfo=timezone.utc)
+
+
+def format_time(value: datetime | None) -> str:
+    """Hora local no formato HH:MM. O banco grava em UTC."""
+    if value is None:
+        return "-"
+    return value.astimezone(LOCAL_TIMEZONE).strftime("%H:%M")
+
+
+def format_elapsed(value: datetime | None, now: datetime | None = None) -> str:
+    """Ha quanto tempo o pedido esta na fila."""
+    if value is None:
+        return ""
+    agora = now or datetime.now(timezone.utc)
+    minutos = int((agora - value).total_seconds() // 60)
+    if minutos < 1:
+        return "agora"
+    if minutos < 60:
+        return f"ha {minutos} min"
+    horas = minutos // 60
+    return f"ha {horas}h{minutos % 60:02d}"
