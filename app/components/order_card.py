@@ -87,7 +87,12 @@ def _is_available(order: Order, action: OrderAction) -> bool:
     if action is OrderAction.CANCEL:
         return order.is_active and order.payment_status is PaymentStatus.PENDENTE
     if action is OrderAction.PAY:
-        return order.payment_status is PaymentStatus.PENDENTE and order.is_active
+        # Vale para pedido finalizado tambem: o pagamento e na entrega, entao e
+        # justamente quando ele sai da fila que se cobra. So cancelado nao paga.
+        return (
+            order.payment_status is PaymentStatus.PENDENTE
+            and order.order_status is not OrderStatus.CANCELADO
+        )
     if action is OrderAction.UNPAY:
         return order.payment_status is PaymentStatus.PAGO
     return False
