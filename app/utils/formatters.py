@@ -53,3 +53,17 @@ def format_elapsed(value: datetime | None, now: datetime | None = None) -> str:
         return f"ha {minutos} min"
     horas = minutos // 60
     return f"ha {horas}h{minutos % 60:02d}"
+
+
+def format_local_datetime(value: datetime | None) -> str:
+    """Data e hora locais no formato DD/MM/AAAA HH:MM. O banco grava em UTC."""
+    if value is None:
+        return ""
+    return value.astimezone(LOCAL_TIMEZONE).strftime("%d/%m/%Y %H:%M")
+
+
+def format_duration(minutes: int | None) -> str:
+    """Duracao em horas e minutos, para leitura rapida na tela."""
+    if minutes is None:
+        return "-"
+    return f"{minutes // 60}h{minutes % 60:02d}"

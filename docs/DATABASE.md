@@ -26,3 +26,22 @@ Criacao de pedido pelo cliente: funcao create_order(customer_name, team, room, i
 security definer, com execute liberado para anon. Grava pedido e itens na mesma
 transacao, valida evento aberto e produto ativo, congela nome e preco do item e
 devolve apenas o resumo do proprio pedido.
+
+## attendances
+Script: `database/attendance.sql` (rodar depois de `schema.sql`).
+
+id, name, team, device_id,
+checkin_at, checkout_at,
+checkin_lat/lng/accuracy_m/distance_m, checkout_lat/lng/accuracy_m/distance_m,
+status (enum attendance_status: pendente | aprovado | reprovado),
+created_at, updated_at.
+
+Uma linha por par entrada/saida: idas e vindas geram varias linhas e a soma por
+equipe e feita na planilha. Minutos e ponto nao sao colunas - a aplicacao calcula.
+Indice unico parcial em device_id where checkout_at is null: um aparelho so tem
+uma presenca em aberto por vez.
+
+RLS: authenticated tem acesso completo; anon nao acessa a tabela. O participante
+usa tres funcoes security definer, com execute liberado para anon, que so
+enxergam o proprio device_id:
+attendance_open_session(device_id), attendance_check_in(...), attendance_check_out(...).

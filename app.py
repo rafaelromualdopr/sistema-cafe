@@ -16,13 +16,21 @@ PAGES_DIR = "app/pages"
 
 
 def _client_pages(is_default: bool) -> list[st.Page]:
+    """Telas abertas ao participante. A de presenca e acessada pelo QR Code da
+    entrada do mutirao, mas fica na navegacao para quem perder o link."""
     return [
         st.Page(
             f"{PAGES_DIR}/client_menu.py",
             title="Cardapio",
             icon=":material/local_cafe:",
             default=is_default,
-        )
+        ),
+        st.Page(
+            f"{PAGES_DIR}/attendance.py",
+            title="Presenca",
+            icon=":material/how_to_reg:",
+            url_path="presenca",
+        ),
     ]
 
 
@@ -47,6 +55,11 @@ def _admin_pages() -> list[st.Page]:
     return [
         st.Page(f"{PAGES_DIR}/admin_events.py", title="Evento", icon=":material/event:"),
         st.Page(f"{PAGES_DIR}/admin_products.py", title="Produtos", icon=":material/coffee:"),
+        st.Page(
+            f"{PAGES_DIR}/admin_attendance.py",
+            title="Presencas",
+            icon=":material/how_to_reg:",
+        ),
     ]
 
 

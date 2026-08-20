@@ -52,3 +52,22 @@ PREVIOUS_STATUS: dict[OrderStatus, OrderStatus] = {
 
 # Situacoes que ainda ocupam a fila da cozinha.
 ACTIVE_STATUSES: tuple[OrderStatus, ...] = (OrderStatus.EM_ESPERA, OrderStatus.EM_PRODUCAO)
+
+
+class AttendanceStatus(str, Enum):
+    """Validacao manual da coordenacao. Toda presenca nasce pendente."""
+
+    PENDENTE = "pendente"
+    APROVADO = "aprovado"
+    REPROVADO = "reprovado"
+
+    @property
+    def label(self) -> str:
+        return _ATTENDANCE_STATUS_LABELS[self]
+
+
+_ATTENDANCE_STATUS_LABELS: dict[AttendanceStatus, str] = {
+    AttendanceStatus.PENDENTE: "Pendente",
+    AttendanceStatus.APROVADO: "Aprovado",
+    AttendanceStatus.REPROVADO: "Reprovado",
+}
